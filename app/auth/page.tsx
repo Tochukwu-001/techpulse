@@ -1,23 +1,18 @@
-"use client";
-
-import { useState } from "react";
 import { Colors } from "@/components/Colors";
 import Link from "next/link";
-import { IoMdArrowRoundForward, IoMdArrowBack } from "react-icons/io";
+import { IoMdArrowBack } from "react-icons/io";
 import { FcGoogle } from "react-icons/fc";
-import {
-  FiMail,
-  FiLock,
-  FiEye,
-  FiEyeOff,
-  FiCheckCircle,
-  FiZap,
-} from "react-icons/fi";
+import { FiCheckCircle, FiZap } from "react-icons/fi";
+import { auth, signIn } from "@/auth";
+import { redirect } from "next/navigation";
 
-export default function SignInPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+export default async function SignInPage() {
+  const session = await auth()
+  // console.log(session);
+  
+  if(session) {
+    redirect("/post")
+  }
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
@@ -67,7 +62,9 @@ export default function SignInPage() {
                 style={{ color: Colors.orange }}
                 className="shrink-0 text-base"
               />
-              <span>Save stories and track your reading progress across devices</span>
+              <span>
+                Save stories and track your reading progress across devices
+              </span>
             </li>
             <li className="flex items-center gap-2.5">
               <FiCheckCircle
@@ -96,113 +93,33 @@ export default function SignInPage() {
       <section className="lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white">
         <div className="w-full max-w-md space-y-8">
           <div className="space-y-2">
-            <h2
-              style={{ color: Colors.blue }}
-              className="font-bold text-3xl"
-            >
+            <h2 style={{ color: Colors.blue }} className="font-bold text-3xl">
               Welcome back
             </h2>
             <p className="text-slate-600 font-light text-sm">
-              Sign in to your Techpulse account to continue reading.
+              Sign in with your Google account to continue reading on Techpulse.
             </p>
           </div>
 
           {/* Google Auth UI Button */}
-          <button
-            type="button"
-            className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-medium rounded-full px-6 py-3.5 flex items-center justify-center gap-3 transition shadow-xs cursor-pointer"
+          <form
+            action={async () => {
+              "use server";
+              await signIn("google");
+            }}
           >
-            <FcGoogle className="text-2xl shrink-0" />
-            <span>Continue with Google</span>
-          </button>
-
-          {/* Divider */}
-          <div className="relative flex items-center justify-center">
-            <div className="border-t border-slate-200 w-full" />
-            <span className="bg-white px-4 text-xs uppercase tracking-wider text-slate-400 shrink-0">
-              or sign in with email
-            </span>
-            <div className="border-t border-slate-200 w-full" />
-          </div>
-
-          {/* Email & Password Form UI */}
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Email address
-              </label>
-              <div className="relative">
-                <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-full pl-11 pr-5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-slate-500 transition"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Password
-                </label>
-                <Link
-                  href="/forgot-password"
-                  style={{ color: Colors.orange }}
-                  className="text-xs font-medium hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative">
-                <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-full pl-11 pr-12 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-slate-500 transition"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  {showPassword ? <FiEyeOff /> : <FiEye />}
-                </button>
-              </div>
-            </div>
-
             <button
               type="submit"
-              style={{ backgroundColor: Colors.orange }}
-              className="w-full text-white font-medium rounded-full px-8 py-3.5 flex items-center justify-center gap-2 text-base hover:opacity-90 transition cursor-pointer"
+              className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-medium rounded-full px-6 py-3.5 flex items-center justify-center gap-3 transition shadow-xs cursor-pointer"
             >
-              Sign In <IoMdArrowRoundForward />
+              <FcGoogle className="text-2xl shrink-0" />
+              <span>Continue with Google</span>
             </button>
           </form>
 
-          {/* Footer Sign-up Link */}
-          <p className="text-center text-sm text-slate-600 font-light">
-            New to Techpulse?{" "}
-            <Link
-              href="/signup"
-              style={{ color: Colors.blue }}
-              className="font-semibold hover:underline"
-            >
-              Create an account
-            </Link>
+          <p className="text-center text-xs text-slate-400 font-light">
+            By continuing, you agree to Techpulse&apos;s Terms of Service and
+            Privacy Policy.
           </p>
         </div>
       </section>
