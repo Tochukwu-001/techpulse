@@ -10,8 +10,7 @@ import { useSession } from "next-auth/react";
 
 export default function Nav() {
   const { data: session } = useSession();
-
-  console.log(session);
+  // console.log(session);
 
   const [navOpen, setNavOpen] = useState(false);
 
@@ -46,7 +45,11 @@ export default function Nav() {
         </div>
 
         {session ? (
-          <img src={session?.user?.image} alt={session?.user?.name?.slice(0,2).toUpperCase()} />
+          <img
+            src={session?.user?.image}
+            alt={session?.user?.name?.slice(0, 2).toUpperCase()}
+            className="w-10 h-10 rounded-full"
+          />
         ) : (
           <Link
             href={"/auth"}
