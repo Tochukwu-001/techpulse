@@ -1,11 +1,12 @@
 "use client";
-
 import { useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Colors } from "@/components/Colors";
 import { IoMdArrowRoundForward } from "react-icons/io";
+import { collection, addDoc } from "firebase/firestore";
+import { db } from "@/config/firebase";
 
 const categories = [
   "Artificial Intelligence",
@@ -21,10 +22,7 @@ const postSchema = z.object({
     .min(5, "Title must be at least 5 characters")
     .max(120, "Title must be 120 characters or fewer"),
   category: z.string().min(1, "Please select a category"),
-  body: z
-    .string()
-    .trim()
-    .min(20, "Post body must be at least 20 characters"),
+  body: z.string().trim().min(20, "Post body must be at least 20 characters"),
 });
 
 type FormValues = z.infer<typeof postSchema>;
@@ -46,9 +44,13 @@ export default function PostClient() {
     },
   });
 
-  const onSubmit: SubmitHandler<FormValues> = (data) => {
+  const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setSubmittedPost(data);
-    console.log("Validated post payload:", data);
+    // console.log("Validated post payload:", data);
+    const docRef = await addDoc(collection(db, "cities"), {
+      name: "Tokyo",
+      country: "Japan",
+    });
     reset();
   };
 
@@ -72,7 +74,8 @@ export default function PostClient() {
             </span>
           </h1>
           <p className="text-slate-600 font-light text-sm">
-            Share news, engineering notes, or startup insights with the community.
+            Share news, engineering notes, or startup insights with the
+            community.
           </p>
         </div>
 
