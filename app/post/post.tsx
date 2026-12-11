@@ -27,7 +27,7 @@ const postSchema = z.object({
 
 type FormValues = z.infer<typeof postSchema>;
 
-export default function PostClient() {
+export default function PostClient({session}: any) {
   const [submittedPost, setSubmittedPost] = useState<FormValues | null>(null);
 
   const {
@@ -47,9 +47,11 @@ export default function PostClient() {
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setSubmittedPost(data);
     // console.log("Validated post payload:", data);
-    const docRef = await addDoc(collection(db, "cities"), {
-      name: "Tokyo",
-      country: "Japan",
+    const docRef = await addDoc(collection(db, "news"), {
+      author: session?.user?.name,
+      image: session?.user?.image,
+      timestamp: new Date().toLocaleDateString(),
+      ...data
     });
     reset();
   };
