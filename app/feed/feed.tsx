@@ -7,14 +7,19 @@ import { IoMdArrowRoundForward, IoMdArrowBack } from "react-icons/io";
 import {
   FiSearch,
   FiHeart,
-  FiMessageSquare,
-  FiBookmark,
   FiShare2,
   FiClock,
   FiTrendingUp,
   FiPlus,
+  FiCheck,
 } from "react-icons/fi";
-import { collection, getDocs } from "firebase/firestore";
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  increment,
+} from "firebase/firestore";
 import { db } from "@/config/firebase";
 
 interface FeedPost {
@@ -26,9 +31,7 @@ interface FeedPost {
   title: string;
   body: string;
   likes: number;
-  comments: number;
   liked?: boolean;
-  bookmarked?: boolean;
 }
 
 const categories = [
@@ -51,25 +54,24 @@ export default function FeedPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const handleFetch = async () => {
       try {
         const querySnapshot = await getDocs(collection(db, "news"));
-        const postArr: FeedPost[] = querySnapshot.docs.map((doc) => {
-          const data = doc.data();
+        const postArr: FeedPost[] = querySnapshot.docs.map((snap) => {
+          const data = snap.data();
           return {
-            id: doc.id,
+            id: snap.id,
             author: data.author ?? "Anonymous",
-            image: data.image ?? "/logo.png",
+            image: data.image || "/logo.png",
             timestamp: data.timestamp ?? "Recently",
             category: data.category ?? "General",
             title: data.title ?? "",
             body: data.body ?? "",
             likes: typeof data.likes === "number" ? data.likes : 0,
-            comments: typeof data.comments === "number" ? data.comments : 0,
             liked: false,
-            bookmarked: false,
           };
         });
 
@@ -84,26 +86,42 @@ export default function FeedPage() {
     handleFetch();
   }, []);
 
-  const handleToggleLike = (id: string) => {
+  const handleToggleLike = async (id: string) => {
+    const target = posts.find((post) => post.id === id);
+    if (!target) return;
+
+    const delta = target.liked ? -1 : 1;
+
     setPosts((prev) =>
       prev.map((post) =>
         post.id === id
           ? {
               ...post,
               liked: !post.liked,
-              likes: post.liked ? post.likes - 1 : post.likes + 1,
+              likes: Math.max(0, post.likes + delta),
             }
           : post
       )
     );
+
+    try {
+      await updateDoc(doc(db, "news", id), {
+        likes: increment(delta),
+      });
+    } catch (error) {
+      console.error("Error updating post likes:", error);
+    }
   };
 
-  const handleToggleBookmark = (id: string) => {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === id ? { ...post, bookmarked: !post.bookmarked } : post
-      )
-    );
+  const handleSharePost = async (id: string) => {
+    const url = `${window.location.origin}/feed/${id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (error) {
+      console.error("Error copying post URL:", error);
+    }
   };
 
   const filteredPosts = posts.filter((post) => {
@@ -278,7 +296,7 @@ export default function FeedPage() {
 
                     {/* Post Title & Body */}
                     <div className="space-y-2.5">
-                      <Link href="/">
+                      <Link href={`/feed/${post.id}`}>
                         <h2
                           style={{ color: Colors.blue }}
                           className="font-bold text-xl md:text-2xl leading-snug hover:underline"
@@ -295,6 +313,7 @@ export default function FeedPage() {
                     <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-5 text-sm text-slate-500">
                         <button
+                          type="button"
                           onClick={() => handleToggleLike(post.id)}
                           style={
                             post.liked ? { color: Colors.orange } : undefined
@@ -307,40 +326,27 @@ export default function FeedPage() {
                           <span>{post.likes}</span>
                         </button>
 
-                        <Link
-                          href="/"
-                          className="inline-flex items-center gap-1.5 hover:text-slate-900 transition"
-                        >
-                          <FiMessageSquare />
-                          <span>{post.comments}</span>
-                        </Link>
-
-                        <button
-                          onClick={() => handleToggleBookmark(post.id)}
-                          aria-label="Bookmark post"
-                          style={
-                            post.bookmarked
-                              ? { color: Colors.orange }
-                              : undefined
-                          }
-                          className="inline-flex items-center gap-1.5 hover:text-slate-900 transition cursor-pointer"
-                        >
-                          <FiBookmark
-                            className={post.bookmarked ? "fill-current" : ""}
-                          />
-                        </button>
-
                         <button
                           type="button"
+                          onClick={() => handleSharePost(post.id)}
                           aria-label="Share post"
                           className="inline-flex items-center gap-1.5 hover:text-slate-900 transition cursor-pointer"
                         >
-                          <FiShare2 />
+                          {copiedId === post.id ? (
+                            <>
+                              <FiCheck className="text-emerald-600" />
+                              <span className="text-xs text-emerald-600">
+                                Copied
+                              </span>
+                            </>
+                          ) : (
+                            <FiShare2 />
+                          )}
                         </button>
                       </div>
 
                       <Link
-                        href="/"
+                        href={`/feed/${post.id}`}
                         style={{ color: Colors.orange }}
                         className="text-xs sm:text-sm font-semibold inline-flex items-center gap-1 hover:gap-1.5 transition-all"
                       >
